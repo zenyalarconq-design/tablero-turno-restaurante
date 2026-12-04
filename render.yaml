@@ -2,7 +2,7 @@ services:
   - type: web
     name: tablero-turno-restaurante
     runtime: static
-    buildCommand: echo "Aplicación HTML estática: no requiere compilación"
+    buildCommand: echo "Static HTML site - no build needed"
     staticPublishPath: .
     headers:
       - path: /*
