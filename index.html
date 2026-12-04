@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tablero del turno</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EDF4F1; --panel:#FFFFFF; --panel-2:#F2F8F6; --mint:#E3F1EE; --line:#C9DDD7;
+  --brand:#17594C; --brand-2:#2F8F7B; --accent:#E5702A; --warn:#C2410C; --ok:#168A5B;
+  --text:#12332D; --muted:#5B7771; --card:#FFFFFF;
+  --shadow:0 10px 26px rgba(18,51,45,.10); --r:14px;
+  --display:'Space Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1A18; --panel:#14241F; --panel-2:#1A2E28; --mint:#17302A; --line:#2A423B;
+    --brand:#1E7A66; --brand-2:#3FB59B; --accent:#F08A4B; --warn:#F59E6B; --ok:#3FCF8E;
+    --text:#E6F2EF; --muted:#8FB0A8; --card:#1D332C; --shadow:0 18px 40px rgba(0,0,0,.45); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1A18; --panel:#14241F; --panel-2:#1A2E28; --mint:#17302A; --line:#2A423B;
+  --brand:#1E7A66; --brand-2:#3FB59B; --accent:#F08A4B; --warn:#F59E6B; --ok:#3FCF8E;
+  --text:#E6F2EF; --muted:#8FB0A8; --card:#1D332C; --shadow:0 18px 40px rgba(0,0,0,.45); color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:16px;-webkit-font-smoothing:antialiased;min-height:100%;-webkit-tap-highlight-color:transparent}
+button{font-family:var(--body);color:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--brand-2);outline-offset:2px}
+[contenteditable]{outline:none}
+[contenteditable="true"]{border-bottom:1px dashed var(--line);padding:0 2px}
+[contenteditable="true"]:focus{background:color-mix(in srgb,var(--brand-2) 14%,transparent);border-radius:4px}
+svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
+
+/* ---------- Barra superior ---------- */
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:60;display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:12px 22px;
+  background:color-mix(in srgb,var(--panel) 92%,transparent);border-bottom:1px solid var(--line);backdrop-filter:blur(10px)}
+.brand{display:flex;align-items:center;gap:12px;margin-right:auto;min-width:0}
+.brand .slab{width:6px;height:40px;background:var(--brand-2);border-radius:2px;flex:none}
+.brand h1{font-family:var(--display);font-size:19px;font-weight:700;margin:0;line-height:1.2}
+.brand p{margin:3px 0 0;font-size:13px;color:var(--muted);font-family:var(--mono)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button.tool{font-size:14px;font-weight:500;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:0 14px;min-height:44px;cursor:pointer;transition:.16s}
+button.tool:hover:not(:disabled){border-color:var(--brand-2)}
+button.tool:active:not(:disabled){transform:scale(.97)}
+button.tool:disabled{opacity:.45;cursor:not-allowed}
+button.tool.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+button.tool.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel-2)}
+.seg button{border:none;background:transparent;padding:0 14px;min-height:42px;font-size:14px;font-weight:500;cursor:pointer;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--brand);color:#fff}
+.sep{width:1px;height:28px;background:var(--line);margin:0 2px}
+
+/* ---------- Balance ---------- */
+.balance{display:flex;flex-wrap:wrap;align-items:center;gap:18px 26px;padding:14px 22px;border-bottom:1px solid var(--line);background:var(--panel)}
+.kpi{display:flex;gap:24px;flex-wrap:wrap}
+.kpi div{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.kpi b{display:block;font-size:22px;color:var(--text);font-weight:700;line-height:1.15;margin-top:2px}
+.kpi b.ok{color:var(--ok)}
+.track-wrap{flex:1 1 300px;min-width:240px}
+.track-label{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:6px}
+.track{height:28px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--panel-2);position:relative}
+.track .fill{height:100%;background:var(--brand-2);display:flex;align-items:center;justify-content:flex-end;padding:0 8px;
+  font-family:var(--mono);font-size:12px;font-weight:700;color:#fff;transition:width .35s;white-space:nowrap;min-width:0}
+.track .fill.done{background:var(--ok)}
+
+/* ---------- Pestañas ---------- */
+.tabbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px 22px 0;max-width:1400px;margin:0 auto}
+.tab{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:17px;font-weight:600;background:var(--panel);border:1.5px solid var(--line);
+  border-radius:12px;padding:0 18px;min-height:54px;cursor:pointer;color:var(--text)}
+.tab .hc{font-family:var(--mono);font-size:12px;font-weight:700;padding:4px 8px;border-radius:7px;background:var(--panel-2);border:1px solid var(--line)}
+.tab[aria-selected="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+.tab[aria-selected="true"] .hc{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3);color:#fff}
+.tab .hc.ok{color:var(--ok);border-color:var(--ok)}
+.who{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+.who input{font:500 16px var(--body);color:var(--text);background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:0 12px;min-height:48px;width:230px}
+.who input:focus{border-color:var(--brand-2);outline:none}
+
+#app{padding:18px 22px 30px;max-width:1400px;margin:0 auto}
+
+/* ---------- Metas ---------- */
+.metas{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.meta{background:var(--panel);border:1.5px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+.meta-head{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--brand);color:#fff}
+.meta-name{font-family:var(--display);font-size:16px;font-weight:700;flex:1;line-height:1.25}
+.meta-head [contenteditable="true"]{border-bottom-color:rgba(255,255,255,.5)}
+.chip{font-family:var(--mono);font-size:11.5px;font-weight:700;padding:4px 8px;border-radius:7px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);white-space:nowrap}
+.meta.ok .meta-head{background:var(--ok)}
+.meta.over .meta-head{background:var(--warn)}
+.meta-body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:12px;flex:1}
+.big{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.big b{font-family:var(--display);font-size:42px;font-weight:700;line-height:1;letter-spacing:-.01em}
+.big span{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.bar{height:12px;border-radius:6px;background:var(--panel-2);border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--brand-2);border-radius:6px;transition:width .35s}
+.meta.ok .bar i{background:var(--ok)} .meta.over .bar i{background:var(--warn)}
+.status{font-size:14px;color:var(--muted);min-height:20px}
+.status b{color:var(--text)}
+.meta.ok .status b{color:var(--ok)} .meta.over .status b{color:var(--warn)}
+.stepper{display:grid;grid-template-columns:64px 1fr 64px;gap:8px;margin-top:auto}
+.stepper button{min-height:56px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel-2);font-family:var(--display);font-size:26px;font-weight:600;cursor:pointer;color:var(--brand)}
+.stepper button.plus{background:var(--brand);border-color:var(--brand);color:#fff}
+.stepper button:active{transform:scale(.95)}
+.stepper input,.cfg input,.cfg select{width:100%;min-height:56px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--text);
+  font:600 20px var(--mono);text-align:center;padding:0 8px}
+.stepper input:focus,.cfg input:focus,.cfg select:focus{border-color:var(--brand-2);outline:none}
+.cfg{display:none;grid-template-columns:1fr 1fr;gap:8px;padding-top:10px;border-top:1px dashed var(--line)}
+.cfg label{font-family:var(--mono);font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.cfg input,.cfg select{min-height:44px;font-size:15px}
+body[data-mode="editar"] .cfg{display:grid}
+.del{border:none;background:transparent;color:inherit;cursor:pointer;font-size:18px;padding:4px 8px;border-radius:7px;display:none;opacity:.85}
+.del:hover{background:rgba(255,255,255,.18);opacity:1}
+body[data-mode="editar"] .del{display:block}
+.add{display:none;width:100%;font-size:14px;color:var(--muted);background:transparent;border:1.5px dashed var(--line);border-radius:12px;padding:12px;cursor:pointer;min-height:48px}
+.add:hover{color:var(--text);border-color:var(--brand-2)}
+body[data-mode="editar"] .add{display:block}
+.metas .add{min-height:120px;border-radius:var(--r)}
+
+.notes{margin-top:22px;background:var(--panel);border:1.5px dashed var(--line);border-radius:var(--r);padding:14px 16px}
+.notes h2{font-family:var(--display);font-size:16px;margin:0 0 2px}
+.notes p{margin:0 0 10px;font-size:13px;color:var(--muted)}
+.notes textarea{width:100%;min-height:110px;resize:vertical;font:16px/1.5 var(--body);color:var(--text);background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:12px}
+.notes textarea:focus{border-color:var(--brand-2);outline:none}
+
+/* ---------- Checklist ---------- */
+.cl-head{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin-bottom:16px}
+.cl-head h2{font-family:var(--display);font-size:22px;margin:0}
+.cl-head p{margin:3px 0 0;font-size:14px;color:var(--muted)}
+.cl-head .grow{flex:1;min-width:200px}
+.cl-prog{display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:13px;color:var(--muted)}
+.cl-prog .bar{width:180px}
+.btn-sign{min-height:56px!important;font-size:16px!important;padding:0 22px!important;font-weight:600!important}
+.signed{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 16px;border-radius:12px;margin-bottom:16px;
+  background:color-mix(in srgb,var(--ok) 12%,var(--panel));border:1.5px solid var(--ok);color:var(--text)}
+.signed svg{color:var(--ok)}
+.signed div{flex:1;font-size:15px}
+.signed small{display:block;color:var(--muted);font-family:var(--mono);font-size:12px;margin-top:2px}
+.lanes{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.lane{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--brand-2);border-radius:12px;padding:4px 0 12px;box-shadow:var(--shadow)}
+.lane:nth-child(4n+1){border-left-color:var(--brand)}
+.lane:nth-child(4n+2){border-left-color:var(--accent)}
+.lane:nth-child(4n+3){border-left-color:#4A7BD0}
+.lane h3{margin:0;padding:12px 14px 8px;font-family:var(--display);font-size:15px;font-weight:600;display:flex;align-items:center;gap:10px;color:var(--brand)}
+:root[data-theme="dark"] .lane h3{color:var(--brand-2)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .lane h3{color:var(--brand-2)}}
+.lane h3 .t{flex:1;color:var(--text)}
+.cnt{font-family:var(--mono);font-size:12px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel-2);color:var(--muted)}
+.cnt.ok{color:var(--ok);border-color:var(--ok)}
+.items{display:flex;flex-direction:column;gap:8px;padding:4px 12px}
+.item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel-2);border:1.5px solid var(--line);border-radius:11px;
+  padding:10px 12px;min-height:60px;cursor:pointer;font-size:15.5px;line-height:1.35;transition:border-color .15s,background .15s}
+.item:hover{border-color:var(--brand-2)}
+.box{width:32px;height:32px;border-radius:9px;border:2px solid var(--line);background:var(--card);display:grid;place-items:center;flex:none;transition:.15s}
+.box svg{width:20px;height:20px;stroke:#fff;stroke-width:3;fill:none;opacity:0;transition:.15s}
+.item .txt{flex:1;min-width:0}
+.item .meta-line{display:flex;gap:8px;align-items:center;flex:none}
+.tag{font-family:var(--mono);font-size:10.5px;font-weight:700;padding:3px 6px;border-radius:5px;border:1px solid currentColor;line-height:1;color:var(--warn);white-space:nowrap}
+.time{font-family:var(--mono);font-size:12px;color:var(--ok);font-weight:700}
+.item.done{background:color-mix(in srgb,var(--ok) 9%,var(--panel));border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.item.done .box{background:var(--ok);border-color:var(--ok)}
+.item.done .box svg{opacity:1}
+.item.done .txt{color:var(--muted);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--muted) 60%,transparent)}
+.item.done .tag{color:var(--muted)}
+.item:disabled{cursor:default}
+.item:disabled:hover{border-color:inherit}
+.item.pop .box{animation:pop .25s ease}
+@keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+.edit-row{display:flex;gap:6px;align-items:center}
+.edit-row .txt{flex:1;padding:12px;background:var(--panel-2);border:1.5px dashed var(--line);border-radius:11px;min-height:52px;font-size:15px}
+.mini{border:1px solid var(--line);background:var(--panel);border-radius:9px;min-width:48px;min-height:48px;cursor:pointer;font-family:var(--mono);font-size:11px;font-weight:700;color:var(--muted)}
+.mini.crit{color:var(--warn);border-color:var(--warn)}
+.mini.x:hover{color:var(--warn);border-color:var(--warn)}
+.lane .add{margin:8px 12px 0;width:calc(100% - 24px)}
+.empty{grid-column:1/-1;display:grid;place-items:center;min-height:120px;border:1.5px dashed var(--line);border-radius:12px;color:var(--muted);font-size:15px;text-align:center;padding:20px}
+
+.hint{padding:0 22px 22px;max-width:1400px;margin:0 auto;font-size:12.5px;color:var(--muted);font-family:var(--mono);line-height:1.6}
+.toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--card);border:1px solid var(--brand-2);color:var(--text);
+  padding:12px 20px;border-radius:12px;font-size:15px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.22s;z-index:99;max-width:calc(100% - 32px)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.modal{position:fixed;inset:0;z-index:100;display:none;place-items:center;background:rgba(10,30,26,.45);padding:20px}
+.modal.show{display:grid}
+.dialog{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);max-width:460px;width:100%;padding:22px}
+.dialog h3{font-family:var(--display);font-size:20px;margin:0 0 8px}
+.dialog p{margin:0 0 18px;color:var(--muted);font-size:15px;line-height:1.5}
+.dialog .row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.dialog .tool{min-height:52px;font-size:15px}
+.dialog .tool.danger{background:var(--warn);border-color:var(--warn);color:#fff}
+
+
+.auth-screen{position:fixed;inset:0;z-index:200;background:var(--bg);display:grid;place-items:center;padding:20px}
+.auth-screen[hidden]{display:none}
+.auth-card{width:min(100%,430px);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:14px}
+.auth-mark{width:48px;height:48px;border-radius:13px;background:var(--brand);color:#fff;display:grid;place-items:center;font:700 17px var(--display)}
+.auth-card h1{font:700 25px var(--display);margin:0}.auth-card>p{color:var(--muted);font-size:14px;line-height:1.5;margin:0}
+.auth-card label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);font-weight:600}
+.auth-card input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--panel-2);color:var(--text);font:15px var(--body)}
+.auth-submit{min-height:50px!important}.auth-switch{border:0;background:transparent;color:var(--brand-2);font:600 14px var(--body);cursor:pointer;padding:8px}
+.auth-error{min-height:18px;color:var(--warn);font-size:13px!important;margin:0!important}
+#shift-history{max-width:180px;min-height:44px}
+@media(max-width:650px){#shift-history{max-width:140px}}
+
+@media(max-width:900px){.lanes{grid-template-columns:1fr}.who{margin-left:0;width:100%}.who input{flex:1;width:auto}}
+@media(max-width:600px){.topbar,.balance,.tabbar,#app{padding-left:14px;padding-right:14px}.tab{flex:1;justify-content:center;padding:0 10px;font-size:15px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body data-mode="operar">
+<div id="auth-screen" class="auth-screen">
+  <form id="auth-form" class="auth-card">
+    <div class="auth-mark">TT</div>
+    <h1>Tablero del turno</h1>
+    <p id="auth-subtitle">Ingresa para consultar y guardar la información de tu restaurante.</p>
+    <label id="auth-name-wrap" hidden>Nombre completo<input id="auth-name" autocomplete="name" placeholder="Tu nombre"></label>
+    <label>Correo electrónico<input id="auth-email" type="email" required autocomplete="email" placeholder="correo@empresa.com"></label>
+    <label>Contraseña<input id="auth-password" type="password" required minlength="8" autocomplete="current-password" placeholder="Mínimo 8 caracteres"></label>
+    <label id="auth-restaurant-wrap" hidden>Nombre del restaurante<input id="auth-restaurant" placeholder="Mi restaurante"></label>
+    <p id="auth-error" class="auth-error" role="alert"></p>
+    <button class="tool primary auth-submit" id="auth-submit" type="submit">Iniciar sesión</button>
+    <button class="auth-switch" id="auth-switch" type="button">¿Primera vez? Crear cuenta</button>
+    <button class="tool primary auth-submit" id="auth-create-restaurant" type="button" hidden>Crear restaurante</button>
+  </form>
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="slab"></div>
+    <div>
+      <h1>Tablero del turno · <span id="local" data-f="local">Mi restaurante</span></h1>
+      <p id="clock">&nbsp;</p>
+    </div>
+  </div>
+  <div class="tools">
+    <div class="seg" id="turnos" role="group" aria-label="Turno"></div>
+    <span class="sep"></span>
+    <button class="tool" id="btn-theme">Tema oscuro</button>
+    <button class="tool" id="btn-mode" aria-pressed="false">Editar plantillas</button>
+    <button class="tool primary" id="btn-new">Nuevo turno</button>
+    <select id="shift-history" class="tool" aria-label="Historial de turnos" title="Consultar turnos anteriores"><option>Historial</option></select>
+    <button class="tool" id="btn-delete-shift" title="Eliminar el turno seleccionado">Eliminar turno</button>
+    <button class="tool" id="btn-logout">Cerrar sesión</button>
+  </div>
+</header>
+
+<section class="balance">
+  <div class="kpi">
+    <div>Venta<b id="k-venta">0</b></div>
+    <div>Tickets<b id="k-tickets">0</b></div>
+    <div>Ticket promedio<b id="k-prom">–</b></div>
+    <div>Metas logradas<b id="k-metas">0/0</b></div>
+  </div>
+  <div class="track-wrap">
+    <div class="track-label"><span>Avance de venta</span><span id="k-falta"></span></div>
+    <div class="track"><div class="fill" id="track-fill" style="width:0%"></div></div>
+  </div>
+  <div class="kpi">
+    <div>Apertura<b id="k-ap">0/0</b></div>
+    <div>Cierre<b id="k-ci">0/0</b></div>
+  </div>
+</section>
+
+<nav class="tabbar" role="tablist">
+  <button class="tab" role="tab" data-tab="metas">Metas del turno</button>
+  <button class="tab" role="tab" data-tab="apertura">Apertura <span class="hc" id="t-ap">0/0</span></button>
+  <button class="tab" role="tab" data-tab="cierre">Cierre <span class="hc" id="t-ci">0/0</span></button>
+  <label class="who">Encargado <input id="encargado" data-f="encargado" placeholder="Nombre de quien lidera" autocomplete="off"></label>
+</nav>
+
+<main id="app"></main>
+
+<p class="hint" id="hint"></p>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="modal" id="modal"><div class="dialog" role="dialog" aria-modal="true"><h3 id="m-title"></h3><p id="m-text"></p><div class="row" id="m-actions"></div></div></div>
+
+<script type="module">
+/* ================= Íconos ================= */
+const IC = {
+  cash:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5h.01M17.5 14.5h.01"/>',
+  receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  plus:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  smile:'<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>',
+  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  flame:'<path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 0 2 1 3 2 3 0-3-1-5.5.5-8z"/>',
+  table:'<path d="M3 9h18M6 9v10M18 9v10M7 9 8 5h8l1 4"/>',
+  register:'<rect x="4" y="10" width="16" height="10" rx="2"/><path d="M7 10V5h9v5M8 14h2M12 14h2M8 17h8"/>',
+  shield:'<path d="M12 3l8 3v6c0 4.5-3.5 8-8 9-4.5-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  sealed:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>'
+};
+const icon = (k, cls="i") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[k]||IC.target}</svg>`;
+
+/* ================= Plantilla base ================= */
+const uid = p => p + Math.random().toString(36).slice(2, 8);
+function checklist(groups){
+  const out = {groups:{}, items:{}, firma:null};
+  groups.forEach(([gid, name, ico, items], gi) => {
+    out.groups[gid] = {name, icon:ico, order:gi};
+    items.forEach((t, ii) => {
+      const crit = t.startsWith("!");
+      out.items[gid + "_" + ii] = {g:gid, text:crit ? t.slice(1) : t, crit, order:ii, done:false, at:null};
+    });
+  });
+  return out;
+}
+function defaults(){
+  return {
+    info:{local:"Mi restaurante", turno:"Mañana", encargado:"", notas:"", cur:"S/", inicio:new Date().toISOString()},
+    metas:{items:{
+      ventas:  {name:"Venta del turno", kind:"money", dir:"up", target:4500, actual:0, step:50, icon:"cash", order:0},
+      tickets: {name:"Tickets atendidos", kind:"count", dir:"up", target:120, actual:0, step:1, icon:"receipt", order:1},
+      despacho:{name:"Tiempo de despacho", kind:"min", dir:"down", target:12, actual:0, step:1, icon:"clock", order:2},
+      sugeridos:{name:"Venta sugerida (postres y bebidas)", kind:"count", dir:"up", target:40, actual:0, step:1, icon:"plus", order:3},
+      merma:   {name:"Merma registrada", kind:"money", dir:"down", target:80, actual:0, step:5, icon:"trash", order:4},
+      encuesta:{name:"Clientes satisfechos (encuesta)", kind:"count", dir:"up", target:20, actual:0, step:1, icon:"smile", order:5}
+    }},
+    apertura:checklist([
+      ["coc","Cocina","flame",[
+        "Encender plancha, freidoras y hornos; verificar temperatura",
+        "!Temperatura de cámaras: refrigeración ≤ 5 °C, congelación ≤ -18 °C",
+        "!Revisar vencimientos y rotar insumos (primero en entrar, primero en salir)",
+        "Mise en place completa según el par de producción",
+        "!Lavaderos de manos con jabón, papel y desinfectante"]],
+      ["sal","Salón","table",[
+        "Mesas y sillas limpias y montadas",
+        "Baños limpios y abastecidos",
+        "Luces, música y climatización encendidas",
+        "Cartas y material de promoción vigentes"]],
+      ["caj","Caja","register",[
+        "!Fondo de caja contado y registrado",
+        "POS y datáfono encendidos y con conexión",
+        "Rollos de papel para tickets disponibles",
+        "Revisar reservas y pedidos de delivery del día"]],
+      ["seg","Personal y seguridad","shield",[
+        "Equipo completo y con uniforme",
+        "Reunión de inicio: metas, sugeridos y faltantes del día",
+        "!Extintores visibles y salidas de emergencia despejadas"]]
+    ]),
+    cierre:checklist([
+      ["coc","Cocina","flame",[
+        "!Guardar, rotular y fechar la producción sobrante",
+        "Registrar la merma del turno",
+        "Limpiar y desinfectar superficies, plancha y campana",
+        "Anotar temperaturas finales de cámaras",
+        "!Cerrar llaves de gas y apagar equipos"]],
+      ["sal","Salón","table",[
+        "Mesas, sillas y pisos limpios",
+        "Baños limpios",
+        "Basura retirada y contenedores lavados"]],
+      ["caj","Caja","register",[
+        "!Arqueo de caja y cuadre con el POS",
+        "!Efectivo en sobre y dentro de la caja fuerte",
+        "Reporte de ventas impreso o enviado"]],
+      ["seg","Seguridad","shield",[
+        "Luces, aire y música apagados",
+        "!Puertas y ventanas cerradas, alarma activada"]]
+    ])
+  };
+}
+
+/* ================= Estado y guardado ================= */
+const LS_KEY = "tablero-turno-v1";
+let S = defaults();
+let db = null, readOnly = false, mode = "operar", tab = "metas";
+let currentUser = null, restaurantId = null, activeShiftId = null, restaurantName = "Mi restaurante", restaurantRole="viewer";
+const clone = o => JSON.parse(JSON.stringify(o));
+const isObj = v => v && typeof v === "object" && !Array.isArray(v);
+function deepMerge(t,p){ for(const k in p){const v=p[k];if(isObj(v)&&isObj(t[k]))deepMerge(t[k],v);else t[k]=isObj(v)||Array.isArray(v)?clone(v):v;} return t; }
+const lsGet = k => { try{return localStorage.getItem(k);}catch(e){return null;} };
+const lsSet = (k,v) => { try{localStorage.setItem(k,v);}catch(e){} };
+let saveTimer=null, saving=false, saveAgain=false;
+function commit(key,patch,{whole=false,delay=450}={}){
+  if(readOnly){toast("Esta vista es solo de lectura");render();return;}
+  if(whole) S[key]=patch; else deepMerge(S[key],patch);
+  render(); lsSet(LS_KEY,JSON.stringify(S));
+  if(activeShiftId){clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveShiftState(),delay);}
+}
+async function saveShiftState(){
+  if(!activeShiftId||!db)return;
+  if(saving){saveAgain=true;return;}
+  saving=true;
+  try{
+    const {error}=await db.rpc("save_shift_state",{p_shift_id:activeShiftId,p_payload:S});
+    if(error)throw error;
+    hint();
+  }catch(e){console.error(e);toast("No se pudo guardar en la base de datos. Revisa tu conexión.");}
+  finally{saving=false;if(saveAgain){saveAgain=false;saveShiftState();}}
+}
+function setReadOnly(){readOnly=true;toast("No tienes permiso para editar este tablero");render();}
+async function connect(){return initializeApp();}
+
+/* ================= Utilidades ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nf = n => (Math.round(n * 100) / 100).toLocaleString("es-PE", {maximumFractionDigits: 2});
+function fmt(m, v){
+  if (m.kind === "money") return `${S.info.cur || ""} ${nf(v)}`.trim();
+  if (m.kind === "min") return `${nf(v)} min`;
+  if (m.kind === "pct") return `${nf(v)} %`;
+  return nf(v);
+}
+const hhmm = d => new Date(d).toLocaleTimeString("es-PE", {hour:"2-digit", minute:"2-digit", hour12:false});
+const sorted = obj => Object.entries(obj || {}).sort((a, b) => (a[1].order ?? 0) - (b[1].order ?? 0));
+function toast(t){ const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 2800); }
+function modal(title, text, actions){
+  $("#m-title").textContent = title; $("#m-text").textContent = text;
+  const row = $("#m-actions"); row.innerHTML = "";
+  actions.forEach(a => {
+    const b = document.createElement("button"); b.className = "tool " + (a.cls || ""); b.textContent = a.label;
+    b.onclick = () => { $("#modal").classList.remove("show"); a.fn && a.fn(); };
+    row.appendChild(b);
+  });
+  $("#modal").classList.add("show");
+  row.lastChild && row.lastChild.focus();
+}
+$("#modal").addEventListener("click", e => { if (e.target.id === "modal") $("#modal").classList.remove("show"); });
+
+function metaState(m){
+  const a = +m.actual || 0, t = +m.target || 0;
+  if (m.dir === "down"){
+    if (!a) return {pct:0, cls:"", txt:`Límite <b>${fmt(m, t)}</b>. Aún sin registro.`, ok:false, counted:false};
+    const pct = t ? Math.min(1, a / t) : 1;
+    return a <= t ? {pct, cls:"ok", txt:`<b>Dentro del límite</b> (margen ${fmt(m, t - a)})`, ok:true, counted:true}
+                  : {pct:1, cls:"over", txt:`<b>Excede por ${fmt(m, a - t)}</b>`, ok:false, counted:true};
+  }
+  const pct = t ? Math.min(1, a / t) : 0;
+  return a >= t && t > 0 ? {pct, cls:"ok", txt:`<b>Meta lograda</b>${a > t ? ` (+${fmt(m, a - t)})` : ""}`, ok:true, counted:true}
+                         : {pct, cls:"", txt:`Faltan <b>${fmt(m, t - a)}</b> (${Math.round(pct * 100)} %)`, ok:false, counted:true};
+}
+function clStats(c){
+  const items = Object.values(c.items || {});
+  const done = items.filter(i => i.done).length;
+  const critPend = items.filter(i => i.crit && !i.done).length;
+  return {total:items.length, done, critPend, pend:items.length - done};
+}
+
+/* ================= Render ================= */
+let renderQueued = false;
+function scheduleRender(){
+  const ae = document.activeElement;
+  if (ae && ae.isContentEditable){ renderQueued = true; return; }
+  render();
+}
+document.addEventListener("focusout", () => { if (renderQueued){ renderQueued = false; setTimeout(render, 0); } });
+
+function render(){
+  const ae = document.activeElement, fKey = ae && ae.dataset ? ae.dataset.f : null;
+  const fVal = fKey && "value" in ae ? ae.value : null, sel = fKey && ae.selectionStart != null ? [ae.selectionStart, ae.selectionEnd] : null;
+
+  document.body.dataset.mode = mode;
+  const editing = mode === "editar" && !readOnly;
+  $("#btn-mode").textContent = mode === "editar" ? "Listo, volver al turno" : "Editar plantillas";
+  $("#btn-mode").classList.toggle("on", mode === "editar");
+  $("#btn-mode").setAttribute("aria-pressed", mode === "editar");
+  $("#btn-mode").disabled = readOnly; $("#btn-new").disabled = readOnly;
+
+  const loc = $("#local");
+  if (document.activeElement !== loc) loc.textContent = S.info.local || "Mi restaurante";
+  loc.contentEditable = editing && restaurantRole === "admin" ? "true" : "false";
+  const enc = $("#encargado"); if (document.activeElement !== enc) enc.value = S.info.encargado || ""; enc.readOnly = readOnly;
+
+  $("#turnos").innerHTML = ["Mañana","Tarde","Noche"].map(t =>
+    `<button data-turno="${t}" aria-pressed="${S.info.turno === t}" ${readOnly ? "disabled" : ""}>${t}</button>`).join("");
+
+  // KPIs
+  const M = S.metas.items || {};
+  const v = M.ventas, tk = M.tickets;
+  $("#k-venta").textContent = v ? fmt(v, v.actual || 0) : "–";
+  $("#k-tickets").textContent = tk ? nf(tk.actual || 0) : "–";
+  $("#k-prom").textContent = v && tk && tk.actual ? fmt(v, (v.actual || 0) / tk.actual) : "–";
+  const ms = Object.values(M).map(metaState);
+  $("#k-metas").textContent = `${ms.filter(s => s.ok).length}/${ms.length}`;
+  if (v){
+    const st = metaState(v), f = $("#track-fill");
+    f.style.width = (st.pct * 100).toFixed(1) + "%";
+    f.textContent = st.pct >= .12 ? Math.round(st.pct * 100) + " %" : "";
+    f.classList.toggle("done", st.ok);
+    $("#k-falta").textContent = st.ok ? "Meta de venta lograda" : `Meta ${fmt(v, v.target)}`;
+  }
+  const ap = clStats(S.apertura), ci = clStats(S.cierre);
+  [["#k-ap","#t-ap",ap,S.apertura],["#k-ci","#t-ci",ci,S.cierre]].forEach(([k, t, s, c]) => {
+    $(k).textContent = c.firma ? "Firmado" : `${s.done}/${s.total}`;
+    $(k).classList.toggle("ok", !!c.firma);
+    $(t).textContent = c.firma ? "Firmado" : `${s.done}/${s.total}`;
+    $(t).classList.toggle("ok", !!c.firma);
+  });
+  document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
+
+  tick();
+  $("#app").innerHTML = tab === "metas" ? renderMetas(editing) : renderChecklist(tab, editing);
+
+  if (fKey){
+    const el = document.querySelector(`[data-f="${CSS.escape(fKey)}"]`);
+    if (el && el !== document.activeElement && !el.isContentEditable){
+      if (fVal != null && "value" in el) el.value = fVal;
+      el.focus({preventScroll:true});
+      if (sel && el.setSelectionRange) try { el.setSelectionRange(sel[0], sel[1]); } catch(e){}
+    }
+  }
+}
+
+function renderMetas(editing){
+  const list = sorted(S.metas.items);
+  const cards = list.map(([id, m]) => {
+    const st = metaState(m);
+    const goal = m.dir === "down" ? `Límite ${fmt(m, m.target)}` : `Meta ${fmt(m, m.target)}`;
+    return `<article class="meta ${st.cls}">
+      <div class="meta-head">${icon(m.icon)}
+        <span class="meta-name" contenteditable="${editing}" data-edit-meta="${id}">${esc(m.name)}</span>
+        <span class="chip">${goal}</span>
+        <button class="del" data-del-meta="${id}" aria-label="Quitar meta">✕</button>
+      </div>
+      <div class="meta-body">
+        <div class="big"><b>${fmt(m, m.actual || 0)}</b><span>${m.dir === "down" ? "registrado" : "de " + fmt(m, m.target)}</span></div>
+        <div class="bar"><i style="width:${(st.pct * 100).toFixed(1)}%"></i></div>
+        <div class="status">${st.txt}</div>
+        <div class="stepper">
+          <button data-step="${id}" data-d="-1" aria-label="Restar ${esc(fmt(m, m.step || 1))}" ${readOnly ? "disabled" : ""}>−</button>
+          <input type="number" inputmode="decimal" min="0" step="any" value="${+m.actual || 0}" data-f="act-${id}" data-actual="${id}" aria-label="Valor actual de ${esc(m.name)}" ${readOnly ? "readonly" : ""}>
+          <button class="plus" data-step="${id}" data-d="1" aria-label="Sumar ${esc(fmt(m, m.step || 1))}" ${readOnly ? "disabled" : ""}>+</button>
+        </div>
+        <div class="cfg">
+          <label>${m.dir === "down" ? "Límite" : "Meta"}<input type="number" inputmode="decimal" min="0" step="any" value="${+m.target || 0}" data-f="tg-${id}" data-cfg="${id}" data-k="target"></label>
+          <label>Paso de + / −<input type="number" inputmode="decimal" min="0" step="any" value="${+m.step || 1}" data-f="st-${id}" data-cfg="${id}" data-k="step"></label>
+          <label>Tipo<select data-cfg="${id}" data-k="kind">
+            ${[["money","Dinero"],["count","Cantidad"],["min","Minutos"],["pct","Porcentaje"]].map(([k, l]) => `<option value="${k}" ${m.kind === k ? "selected" : ""}>${l}</option>`).join("")}
+          </select></label>
+          <label>Objetivo<select data-cfg="${id}" data-k="dir">
+            <option value="up" ${m.dir === "up" ? "selected" : ""}>Llegar a la meta</option>
+            <option value="down" ${m.dir === "down" ? "selected" : ""}>No pasar el límite</option>
+          </select></label>
+        </div>
+      </div>
+    </article>`;
+  }).join("");
+  return `<section class="metas">${cards || `<div class="empty">No hay metas para este turno. Toca "Editar plantillas" para agregar la primera.</div>`}
+      <button class="add" id="add-meta">+ Agregar meta</button></section>
+    <section class="notes">
+      <h2>Novedades del turno</h2>
+      <p>Faltantes, equipos con falla, incidencias con clientes o lo que el siguiente turno debe saber.</p>
+      <textarea data-f="notas" id="notas" placeholder="Ej.: Se acabó la salsa de ají a las 13:20. Freidora 2 calienta lento." ${readOnly ? "readonly" : ""}>${esc(S.info.notas)}</textarea>
+    </section>`;
+}
+
+function renderChecklist(key, editing){
+  const c = S[key], s = clStats(c), name = key === "apertura" ? "apertura" : "cierre";
+  const locked = !!c.firma || readOnly;
+  const head = `<div class="cl-head">
+      <div class="grow">
+        <h2>Checklist de ${name}</h2>
+        <p>${s.critPend ? `${s.critPend} ${s.critPend === 1 ? "tarea crítica pendiente" : "tareas críticas pendientes"}: hay que cumplirlas para firmar.` : s.pend ? "Críticas listas. Completa el resto o firma con pendientes." : "Todo completo. Ya puedes firmar."}</p>
+      </div>
+      <div class="cl-prog"><div class="bar"><i style="width:${s.total ? (s.done / s.total * 100).toFixed(1) : 0}%"></i></div>${s.done}/${s.total}</div>
+      ${c.firma ? "" : `<button class="tool primary btn-sign" id="btn-sign" ${readOnly || editing ? "disabled" : ""}>Firmar ${name}</button>`}
+    </div>`;
+  const signed = c.firma ? `<div class="signed">${icon("sealed")}
+      <div>${name[0].toUpperCase() + name.slice(1)} firmada por <b>${esc(c.firma.by)}</b> a las ${hhmm(c.firma.at)}
+      <small>${c.firma.pend ? `Firmada con ${c.firma.pend} ${c.firma.pend === 1 ? "tarea pendiente" : "tareas pendientes"}` : "Todas las tareas completas"}</small></div>
+      <button class="tool" id="btn-reopen" ${readOnly ? "disabled" : ""}>Reabrir checklist</button></div>` : "";
+
+  const items = Object.entries(c.items || {});
+  const lanes = sorted(c.groups).map(([gid, g]) => {
+    const its = items.filter(([, i]) => i.g === gid).sort((a, b) => (a[1].order ?? 0) - (b[1].order ?? 0));
+    const dn = its.filter(([, i]) => i.done).length;
+    const rows = its.map(([iid, it]) => editing
+      ? `<div class="edit-row">
+          <span class="txt" contenteditable="true" data-edit-item="${iid}">${esc(it.text)}</span>
+          <button class="mini ${it.crit ? "crit" : ""}" data-crit="${iid}" aria-pressed="${!!it.crit}" title="Marcar como crítica">${it.crit ? "Crítica" : "Normal"}</button>
+          <button class="mini x" data-del-item="${iid}" aria-label="Quitar tarea">✕</button>
+        </div>`
+      : `<button class="item ${it.done ? "done" : ""}" data-item="${iid}" aria-pressed="${!!it.done}" ${locked ? "disabled" : ""}>
+          <span class="box">${icon("check", "")}</span>
+          <span class="txt">${esc(it.text)}</span>
+          <span class="meta-line">${it.crit ? `<span class="tag">Crítica</span>` : ""}${it.done && it.at ? `<span class="time">${hhmm(it.at)}</span>` : ""}</span>
+        </button>`).join("");
+    return `<section class="lane">
+        <h3>${icon(g.icon)}<span class="t" contenteditable="${editing}" data-edit-group="${gid}">${esc(g.name)}</span>
+          <span class="cnt ${its.length && dn === its.length ? "ok" : ""}">${dn}/${its.length}</span></h3>
+        <div class="items">${rows || `<div class="empty" style="min-height:60px">Sin tareas en esta área</div>`}</div>
+        <button class="add" data-add-item="${gid}">+ Agregar tarea</button>
+      </section>`;
+  }).join("");
+  return head + signed + `<div class="lanes">${lanes}</div>`;
+}
+
+function hint(){
+  $("#hint").textContent = db
+    ? "Los cambios se guardan automáticamente en Supabase. Usa el historial para consultar turnos anteriores."
+    : "Inicia sesión para guardar los cambios en Supabase.";
+}
+
+/* ================= Interacción ================= */
+$("#turnos").addEventListener("click", e => {
+  const b = e.target.closest("[data-turno]"); if (b) commit("info", {turno:b.dataset.turno});
+});
+document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => {
+  tab = b.dataset.tab; lsSet("tablero-turno-tab", tab); render(); window.scrollTo({top:0});
+}));
+let encT;
+$("#encargado").addEventListener("input", e => {
+  clearTimeout(encT); const v = e.target.value;
+  encT = setTimeout(() => commit("info", {encargado:v.trim()}, {delay:300}), 350);
+});
+$("#local").addEventListener("blur", async e => {
+  const v = e.target.textContent.trim() || "Mi restaurante";
+  if (v !== S.info.local) {
+    commit("info", {local:v});
+    if (restaurantRole === "admin") {
+      const {error}=await db.from("restaurants").update({name:v}).eq("id",restaurantId);
+      if(error)toast("No se pudo actualizar el nombre del restaurante");else restaurantName=v;
+    }
+  }
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.isContentEditable){ e.preventDefault(); e.target.blur(); }
+  if (e.key === "Escape") $("#modal").classList.remove("show");
+});
+
+$("#btn-theme").addEventListener("click", () => {
+  const cur = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  setTheme(cur === "dark" ? "light" : "dark");
+});
+function setTheme(t){
+  document.documentElement.dataset.theme = t; lsSet("tablero-turno-tema", t);
+  $("#btn-theme").textContent = t === "dark" ? "Tema claro" : "Tema oscuro";
+}
+$("#btn-mode").addEventListener("click", () => { mode = mode === "editar" ? "operar" : "editar"; render(); });
+
+$("#btn-new").addEventListener("click", () => {
+  modal("¿Empezar un turno nuevo?",
+    "Se ponen en cero los avances de las metas, se desmarcan los checklists, se borran las firmas y las novedades. Las metas, montos y tareas configuradas se mantienen.",
+    [{label:"Cancelar"}, {label:"Empezar turno nuevo", cls:"danger", fn:newShift}]);
+});
+async function newShift(){
+  if(!restaurantId)return;
+  const nextType=S.info.turno||"Mañana";
+  try{
+    const {data,error}=await db.rpc("create_shift",{p_restaurant_id:restaurantId,p_shift_type:nextType,p_manager:""});
+    if(error)throw error;
+    activeShiftId=data; S=defaults(); S.info.local=restaurantName; S.info.cur="S/"; S.info.turno=nextType;
+    await saveShiftState(); await refreshShiftHistory(); tab="apertura";render();
+    toast("Nuevo turno creado. El anterior permanece en el historial.");
+  }catch(e){console.error(e);toast("No se pudo crear el turno: "+(e.message||"error"));}
+}
+
+
+const app = $("#app");
+app.addEventListener("click", e => {
+  const t = e.target;
+  let b;
+  if ((b = t.closest("[data-step]"))){
+    const id = b.dataset.step, m = S.metas.items[id];
+    const n = Math.max(0, Math.round(((+m.actual || 0) + (+b.dataset.d) * (+m.step || 1)) * 100) / 100);
+    commit("metas", {items:{[id]:{actual:n}}}, {delay:600});
+    return;
+  }
+  if ((b = t.closest("[data-item]"))){
+    const id = b.dataset.item, it = S[tab].items[id], done = !it.done;
+    commit(tab, {items:{[id]:{done, at:done ? new Date().toISOString() : null}}}, {delay:250});
+    if (done){ const el = app.querySelector(`[data-item="${id}"]`); el && el.classList.add("pop"); }
+    return;
+  }
+  if (t.closest("#btn-sign")) return sign(tab);
+  if (t.closest("#btn-reopen")){
+    modal("¿Reabrir el checklist?", "Se quita la firma y se pueden volver a marcar tareas. Lo ya marcado se mantiene.",
+      [{label:"Cancelar"}, {label:"Reabrir", cls:"primary", fn:() => commit(tab, {firma:null})}]);
+    return;
+  }
+  if ((b = t.closest("[data-del-meta]"))){
+    const id = b.dataset.delMeta, name = S.metas.items[id].name;
+    modal("¿Quitar esta meta?", `"${name}" deja de aparecer en el tablero.`,
+      [{label:"Cancelar"}, {label:"Quitar meta", cls:"danger", fn:() => {
+        const m = clone(S.metas); delete m.items[id]; commit("metas", m, {whole:true});
+      }}]);
+    return;
+  }
+  if (t.closest("#add-meta")){
+    const id = uid("m"), order = Object.keys(S.metas.items).length;
+    const m = clone(S.metas); m.items[id] = {name:"Nueva meta", kind:"count", dir:"up", target:10, actual:0, step:1, icon:"target", order};
+    commit("metas", m, {whole:true});
+    setTimeout(() => { const el = app.querySelector(`[data-edit-meta="${id}"]`); if (el){ el.focus(); document.execCommand && document.execCommand("selectAll"); } }, 30);
+    return;
+  }
+  if ((b = t.closest("[data-crit]"))){
+    const id = b.dataset.crit; commit(tab, {items:{[id]:{crit:!S[tab].items[id].crit}}});
+    return;
+  }
+  if ((b = t.closest("[data-del-item]"))){
+    const c = clone(S[tab]); delete c.items[b.dataset.delItem]; commit(tab, c, {whole:true});
+    return;
+  }
+  if ((b = t.closest("[data-add-item]"))){
+    const gid = b.dataset.addItem, id = uid(gid + "_");
+    const order = Object.values(S[tab].items).filter(i => i.g === gid).length;
+    const c = clone(S[tab]); c.items[id] = {g:gid, text:"Nueva tarea", crit:false, order, done:false, at:null};
+    commit(tab, c, {whole:true});
+    setTimeout(() => { const el = app.querySelector(`[data-edit-item="${id}"]`); if (el){ el.focus(); document.execCommand && document.execCommand("selectAll"); } }, 30);
+  }
+});
+
+app.addEventListener("change", e => {
+  const t = e.target;
+  if (t.dataset.actual){
+    const n = Math.max(0, parseFloat(String(t.value).replace(",", ".")) || 0);
+    commit("metas", {items:{[t.dataset.actual]:{actual:n}}}, {delay:200});
+  } else if (t.dataset.cfg){
+    const k = t.dataset.k, val = t.tagName === "SELECT" ? t.value : Math.max(0, parseFloat(t.value) || 0);
+    commit("metas", {items:{[t.dataset.cfg]:{[k]:val}}}, {delay:200});
+  }
+});
+let notasT;
+app.addEventListener("input", e => {
+  if (e.target.id === "notas"){
+    clearTimeout(notasT); const v = e.target.value;
+    notasT = setTimeout(() => commit("info", {notas:v}, {delay:300}), 500);
+  }
+});
+app.addEventListener("focusout", e => {
+  const t = e.target; if (!t.isContentEditable) return;
+  const v = t.textContent.trim();
+  if (t.dataset.editMeta){ const id = t.dataset.editMeta; if (v && v !== S.metas.items[id].name) commit("metas", {items:{[id]:{name:v}}}); }
+  else if (t.dataset.editItem){ const id = t.dataset.editItem; if (v && v !== S[tab].items[id]?.text) commit(tab, {items:{[id]:{text:v}}}); }
+  else if (t.dataset.editGroup){ const id = t.dataset.editGroup; if (v && v !== S[tab].groups[id].name) commit(tab, {groups:{[id]:{name:v}}}); }
+});
+
+function sign(key){
+  const c = S[key], s = clStats(c), name = key === "apertura" ? "apertura" : "cierre";
+  const by = (S.info.encargado || "").trim();
+  if (!by){ toast("Escribe el nombre del encargado antes de firmar"); $("#encargado").focus(); return; }
+  if (s.critPend){ toast(`Faltan ${s.critPend} ${s.critPend === 1 ? "tarea crítica" : "tareas críticas"} para poder firmar`); return; }
+  const doSign = () => { commit(key, {firma:{by, at:new Date().toISOString(), pend:s.pend}}); toast(`${name[0].toUpperCase() + name.slice(1)} firmada`); };
+  if (s.pend) modal(`Quedan ${s.pend} ${s.pend === 1 ? "tarea" : "tareas"} sin marcar`,
+    `Puedes volver a la lista o firmar la ${name} con pendientes. Quedará registrado en la firma.`,
+    [{label:"Volver a la lista"}, {label:"Firmar con pendientes", cls:"primary", fn:doSign}]);
+  else doSign();
+}
+
+/* ================= Reloj ================= */
+function tick(){
+  const d = new Date();
+  const dia = d.toLocaleDateString("es-PE", {weekday:"long", day:"numeric", month:"long"});
+  const ini = S.info.inicio ? `, turno desde las ${hhmm(S.info.inicio)}` : "";
+  $("#clock").textContent = `${dia[0].toUpperCase() + dia.slice(1)}, ${hhmm(d)}${ini}`;
+}
+
+/* ================= Inicio ================= */
+const savedTab = lsGet("tablero-turno-tab"); if (["metas","apertura","cierre"].includes(savedTab)) tab=savedTab;
+const savedTheme=lsGet("tablero-turno-tema"); if(savedTheme==="dark"||savedTheme==="light")setTheme(savedTheme);
+else $("#btn-theme").textContent=matchMedia("(prefers-color-scheme: dark)").matches?"Tema claro":"Tema oscuro";
+render();hint();tick();setInterval(tick,15000);
+
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const SUPABASE_URL="https://dovtoogqbhyscgtvrbzi.supabase.co";
+const SUPABASE_KEY="sb_publishable_AomVI398k4YqS1WPfnF30A_bp-op6Gk";
+db=createClient(SUPABASE_URL,SUPABASE_KEY);
+let authMode="login";
+function authMessage(msg=""){ $("#auth-error").textContent=msg; }
+function showAuth(){ $("#auth-screen").hidden=false; document.querySelectorAll("body>header,body>.balance,body>nav,body>main,body>.hint,body>.toast,body>.modal").forEach(e=>e.style.display="none"); }
+function showApp(){ $("#auth-screen").hidden=true; document.querySelectorAll("body>header,body>.balance,body>nav,body>main,body>.hint,body>.toast,body>.modal").forEach(e=>e.style.display=""); }
+function setAuthMode(mode){authMode=mode;const signup=mode==="signup";$("#auth-name-wrap").hidden=!signup;$("#auth-restaurant-wrap").hidden=!signup;$("#auth-name").required=signup;$("#auth-restaurant").required=signup;$("#auth-password").autocomplete=signup?"new-password":"current-password";$("#auth-submit").textContent=signup?"Crear cuenta":"Iniciar sesión";$("#auth-switch").textContent=signup?"Ya tengo cuenta · Iniciar sesión":"¿Primera vez? Crear cuenta";$("#auth-subtitle").textContent=signup?"Crea tu usuario y registra el restaurante que administras.":"Ingresa para consultar y guardar la información de tu restaurante.";authMessage("");}
+$("#auth-switch").addEventListener("click",()=>setAuthMode(authMode==="login"?"signup":"login"));
+$("#auth-create-restaurant").addEventListener("click",async()=>{authMessage("");try{const {data,error}=await db.rpc("create_restaurant",{p_name:$("#auth-restaurant").value.trim()});if(error)throw error;restaurantId=data;await enterWorkspace();}catch(e){authMessage(e.message||"No se pudo crear el restaurante");}});
+$("#auth-form").addEventListener("submit",async e=>{
+ e.preventDefault();authMessage("");const email=$("#auth-email").value.trim(),password=$("#auth-password").value;
+ $("#auth-submit").disabled=true;
+ try{
+  if(authMode==="signup"){
+   const full_name=$("#auth-name").value.trim(),restaurant=$("#auth-restaurant").value.trim();
+   const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name}}});if(error)throw error;
+   if(!data.session){authMessage("Cuenta creada. Confirma tu correo electrónico y luego inicia sesión.");return;}
+   const {data:rid,error:re}=await db.rpc("create_restaurant",{p_name:restaurant});if(re)throw re;
+   restaurantId=rid;currentUser=data.user;
+  }else{
+   const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;currentUser=data.user;
+  }
+  await enterWorkspace();
+ }catch(err){authMessage(err.message||"No se pudo completar el acceso.");}
+ finally{$("#auth-submit").disabled=false;}
+});
+async function enterWorkspace(){
+ const {data:{user}}=await db.auth.getUser();if(!user){showAuth();return;}currentUser=user;
+ const {data:members,error}=await db.from("restaurant_members").select("restaurant_id,role,restaurants(id,name,currency)").eq("user_id",user.id);
+ if(error)throw error;
+ if(!members?.length){
+  showAuth();setAuthMode("login");$("#auth-restaurant-wrap").hidden=false;$("#auth-restaurant").required=true;
+  $("#auth-email").disabled=true;$("#auth-password").disabled=true;$("#auth-submit").hidden=true;$("#auth-switch").hidden=true;$("#auth-create-restaurant").hidden=false;
+  $("#auth-subtitle").textContent="Tu cuenta ya está creada. Registra el restaurante para comenzar a utilizar el tablero.";
+  return;
+ }
+ const membership=members[0];restaurantId=membership.restaurant_id;restaurantName=membership.restaurants.name;
+ const {data:shifts,error:se}=await db.from("shifts").select("id,shift_type,manager_name,started_at,status").eq("restaurant_id",restaurantId).order("started_at",{ascending:false}).limit(1);
+ if(se)throw se;
+ if(shifts?.length)await loadShift(shifts[0].id);else{const {data:id,error}=await db.rpc("create_shift",{p_restaurant_id:restaurantId,p_shift_type:"Mañana",p_manager:""});if(error)throw error;activeShiftId=id;S=defaults();S.info.local=restaurantName;await saveShiftState();}
+ await refreshShiftHistory();showApp();render();hint();
+}
+async function loadShift(id){
+ const {data:sh,error}=await db.from("shifts").select("*").eq("id",id).single();if(error)throw error;
+ const [{data:metrics,error:e1},{data:groups,error:e2},{data:tasks,error:e3},{data:sigs,error:e4},{data:notes,error:e5},{data:rest,error:e6}]=await Promise.all([
+  db.from("shift_metrics").select("*").eq("shift_id",id).order("sort_order"),db.from("checklist_groups").select("*").eq("shift_id",id).order("sort_order"),db.from("checklist_tasks").select("*").eq("shift_id",id).order("sort_order"),db.from("shift_signatures").select("*").eq("shift_id",id),db.from("shift_notes").select("content").eq("shift_id",id).maybeSingle(),db.from("restaurants").select("name,currency").eq("id",restaurantId).single()
+ ]);for(const x of [e1,e2,e3,e4,e5,e6])if(x)throw x;
+ S=defaults();S.info={...S.info,local:rest.name,cur:rest.currency,turno:sh.shift_type,encargado:sh.manager_name,inicio:sh.started_at,notas:notes?.content||""};
+ S.metas.items={};for(const m of metrics||[])S.metas.items[m.metric_key]={name:m.name,kind:m.kind,dir:m.direction,target:Number(m.target),actual:Number(m.actual),step:Number(m.step),icon:m.icon,order:m.sort_order};
+ for(const section of ["apertura","cierre"]){const secGroups=(groups||[]).filter(g=>g.section===section);const secTasks=(tasks||[]).filter(t=>t.section===section);S[section]={groups:{},items:{},firma:null};for(const g of secGroups)S[section].groups[g.group_key]={name:g.name,icon:g.icon,order:g.sort_order};for(const t of secTasks)S[section].items[t.task_key]={g:secGroups.find(g=>g.id===t.group_id)?.group_key,text:t.description,crit:t.is_critical,done:t.is_completed,at:t.completed_at,order:t.sort_order};const sig=(sigs||[]).find(x=>x.section===section);if(sig)S[section].firma={by:sig.signed_by,at:sig.signed_at,pend:sig.pending_count};}
+ activeShiftId=id;S.info.local=rest.name;lsSet(LS_KEY,JSON.stringify(S));render();
+}
+async function refreshShiftHistory(){
+ if(!restaurantId)return;const {data,error}=await db.from("shifts").select("id,shift_type,started_at").eq("restaurant_id",restaurantId).order("started_at",{ascending:false}).limit(40);if(error)throw error;
+ const sel=$("#shift-history");sel.innerHTML='<option value="">Historial de turnos</option>'+(data||[]).map(x=>`<option value="${x.id}" ${x.id===activeShiftId?"selected":""}>${new Date(x.started_at).toLocaleString("es-PE")} · ${esc(x.shift_type)}</option>`).join("");
+}
+$("#shift-history").addEventListener("change",async e=>{if(!e.target.value)return;try{await loadShift(e.target.value);await refreshShiftHistory();render();toast("Turno cargado");}catch(x){toast(x.message);}});
+$("#btn-delete-shift").addEventListener("click",()=>modal("¿Eliminar este turno?","Se eliminarán el turno seleccionado, sus metas, tareas, firmas y novedades. Esta acción no se puede deshacer.",[{label:"Cancelar"},{label:"Eliminar turno",cls:"danger",fn:deleteActiveShift}]));
+async function deleteActiveShift(){try{const {error}=await db.from("shifts").delete().eq("id",activeShiftId);if(error)throw error;const {data,error:e}=await db.from("shifts").select("id").eq("restaurant_id",restaurantId).order("started_at",{ascending:false}).limit(1);if(e)throw e;if(data?.length)await loadShift(data[0].id);else{const {data:id,error:ce}=await db.rpc("create_shift",{p_restaurant_id:restaurantId,p_shift_type:"Mañana",p_manager:""});if(ce)throw ce;activeShiftId=id;S=defaults();S.info.local=restaurantName;await saveShiftState();}await refreshShiftHistory();render();toast("Turno eliminado");}catch(e){toast(e.message||"No se pudo eliminar");}}
+$("#btn-logout").addEventListener("click",async()=>{await db.auth.signOut();location.reload();});
+async function initializeApp(){
+ showAuth();
+ const {data:{session}}=await db.auth.getSession();
+ if(session){try{await enterWorkspace();}catch(e){authMessage(e.message||"Error al cargar el restaurante");}}
+}
+
+// Iniciar la comprobación de sesión al cargar la aplicación.
+initializeApp().catch(e=>{console.error("Error de inicialización:",e);showAuth();authMessage(e.message||"No se pudo conectar con el servicio. Intenta recargar la página.");});
+
+</script>
+</body>
+</html>
